@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panduan Interaktif: Membuat Game Edukasi di Gemini Canvas</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Google Font: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Load Three.js untuk Animasi 3D/4D Interaktif -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Load MediaPipe Hands untuk 3D Hand Tracking via Kamera -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Animasi transisi halus untuk tab dan modal */
+        .fade-in {
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-sky-50 via-indigo-50 to-fuchsia-50 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Badge Pembuat di Pojok Kiri Bawah -->
+    <div class="fixed bottom-4 left-4 z-50 bg-white/95 backdrop-blur-md border border-indigo-200 text-indigo-950 pl-1.5 pr-4 py-1.5 rounded-full shadow-lg text-xs font-semibold flex items-center gap-2.5">
+        <img 
+            src="WhatsApp Image 2026-12-09 at 21.29.12.jpeg" 
+            alt="Mei Mendrofa" 
+            onerror="this.onerror=null; this.src='https://placehold.co/80x80/4f46e5/ffffff?text=MM';"
+            class="w-9 h-9 rounded-full object-cover object-top border-2 border-emerald-400 shadow-sm shrink-0"
+        >
+        <div class="flex flex-col leading-tight">
+            <span class="text-[10px] text-indigo-500 font-medium">Dibuat oleh</span>
+            <span class="flex items-center gap-1.5">
+                Mei Mendrofa
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+            </span>
+        </div>
+    </div>
+
+    <!-- Notifikasi Toast (Pengganti alert) -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-emerald-500 text-white px-5 py-3 rounded-xl shadow-2xl font-medium items-center gap-2 transition-all duration-300">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+        <span id="toastMessage">Berhasil disalin!</span>
+    </div>
+
+    <!-- Header -->
+    <header class="bg-white/85 backdrop-blur-md border-b border-indigo-100 sticky top-0 z-40 shadow-sm">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 flex items-center justify-center shadow-lg shadow-indigo-500/25">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-extrabold bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 bg-clip-text text-transparent">
+                        Gemini Canvas EduGame Studio
+                    </h1>
+                    <p class="text-xs text-slate-500 font-medium">Tutorial Interaktif & Generator Prompt Game Edukasi</p>
+                </div>
+            </div>
+
+            <!-- Navigasi Tab -->
+            <nav class="flex bg-slate-100/90 p-1 rounded-xl border border-slate-200 w-full sm:w-auto">
+                <button onclick="switchTab('tutorial')" id="tab-tutorial" class="tab-btn flex-1 sm:flex-none px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-md">
+                    📖 Tutorial
+                </button>
+                <button onclick="switchTab('generator')" id="tab-generator" class="tab-btn flex-1 sm:flex-none px-4 py-2 rounded-lg text-sm font-semibold transition-all text-slate-600 hover:text-indigo-700">
+                    ✨ Buat Prompt
+                </button>
+                <button onclick="switchTab('demo')" id="tab-demo" class="tab-btn flex-1 sm:flex-none px-4 py-2 rounded-lg text-sm font-semibold transition-all text-slate-600 hover:text-indigo-700">
+                    🎮 Demo Game
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Konten Utama -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8">
+
+        <!-- BAGIAN 1: TUTORIAL LANGKAH DEMI LANGKAH -->
+        <section id="section-tutorial" class="fade-in space-y-6">
+            <div class="bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-500 rounded-2xl p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6 shadow-xl text-white">
+                <div class="space-y-2 text-center md:text-left">
+                    <span class="inline-block px-3 py-1 rounded-full bg-white/20 text-white text-xs font-bold tracking-wide uppercase backdrop-blur-sm">Panduan Pemula</span>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold">Buat Game Edukasi Tanpa Coding</h2>
+                    <p class="text-indigo-50 max-w-2xl text-sm sm:text-base">
+                        Ikuti 5 langkah praktis di bawah ini untuk mengubah ide pelajaran menjadi game interaktif dengan <strong>3D, 4D &amp; Hand Tracking</strong> di <strong>Gemini Canvas</strong>.
+                    </p>
+                </div>
+                <button onclick="switchTab('generator')" class="shrink-0 bg-white text-indigo-700 hover:bg-indigo-50 font-bold px-6 py-3 rounded-xl shadow-lg transition transform hover:-translate-y-0.5">
+                    Coba Generator Prompt →
+                </button>
+            </div>
+
+            <!-- Progress Bar Tutorial -->
+            <div class="bg-white border border-indigo-100 rounded-2xl p-5 shadow-sm">
+                <div class="flex justify-between items-center mb-2">
+                    <span class="text-sm font-semibold text-slate-700">Progres Belajar Anda</span>
+                    <span id="progressText" class="text-sm font-bold text-indigo-600">0 / 5 Selesai</span>
+                </div>
+                <div class="w-full bg-slate-100 rounded-full h-3 overflow-hidden">
+                    <div id="progressBar" class="bg-gradient-to-r from-emerald-400 via-indigo-500 to-pink-500 h-3 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <!-- Daftar Langkah (Accordion/Cards) -->
+            <div class="grid gap-4" id="stepsContainer">
+                <!-- Langkah-langkah dirender oleh JavaScript -->
+            </div>
+        </section>
+
+        <!-- BAGIAN 2: GENERATOR PROMPT -->
+        <section id="section-generator" class="hidden fade-in space-y-6">
+            <div class="grid lg:grid-cols-2 gap-6">
+                <!-- Form Input -->
+                <div class="bg-white border border-indigo-100 rounded-2xl p-6 space-y-4 shadow-md">
+                    <h3 class="text-lg font-extrabold text-slate-800">Rancang Game Anda</h3>
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1.5">Topik Pelajaran</label>
+                        <input type="text" id="inpTopik" value="Tata Surya" placeholder="Contoh: Perkalian, Sejarah Indonesia..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+
+                    <div class="grid sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Jenjang / Target</label>
+                            <select id="inpJenjang" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                <option value="siswa SD">Siswa SD</option>
+                                <option value="siswa SMP">Siswa SMP</option>
+                                <option value="siswa SMA">Siswa SMA</option>
+                                <option value="anak usia dini (PAUD/TK)">PAUD / TK</option>
+                                <option value="mahasiswa / umum">Mahasiswa / Umum</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Jenis Game</label>
+                            <select id="inpMekanisme" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                <option value="kombinasi 3 mini-game (tangkap objek, cocokkan kartu, dan urutkan)">Kombinasi 3 Mini-Game</option>
+                                <option value="kuis pilihan ganda interaktif">Kuis Pilihan Ganda</option>
+                                <option value="tebak kata dengan petunjuk">Tebak Kata</option>
+                                <option value="mencocokkan pasangan kartu (memory game)">Mencocokkan Kartu (Memory)</option>
+                                <option value="benar atau salah cepat (speed quiz)">Benar / Salah Cepat</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="grid sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Tema Visual</label>
+                            <select id="inpTema" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                <option value="cerah, penuh warna, modern dengan gradasi biru, ungu, dan pink">Cerah &amp; Penuh Warna (Modern)</option>
+                                <option value="luar angkasa gelap dengan bintang berwarna-warni">Luar Angkasa (Gelap &amp; Neon)</option>
+                                <option value="hutan ceria dengan warna hijau dan kuning cerah">Hutan Ceria (Terang)</option>
+                                <option value="bawah laut yang tenang dengan nuansa biru muda">Bawah Laut</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Jumlah Soal / Tantangan</label>
+                            <input type="number" id="inpJumlah" value="10" min="3" max="30" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-2">Fitur Tambahan</label>
+                        <div class="grid sm:grid-cols-2 gap-2.5">
+                            <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer hover:border-indigo-300">
+                                <input type="checkbox" class="fitur-cb w-4 h-4 accent-indigo-600" value="sistem skor dan bintang" checked>
+                                <span class="text-sm text-slate-700 font-medium">Sistem Skor</span>
+                            </label>
+                            <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer hover:border-indigo-300">
+                                <input type="checkbox" class="fitur-cb w-4 h-4 accent-indigo-600" value="indikator 3 nyawa (hati)" checked>
+                                <span class="text-sm text-slate-700 font-medium">3 Nyawa (Hati)</span>
+                            </label>
+                            <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer hover:border-indigo-300">
+                                <input type="checkbox" class="fitur-cb w-4 h-4 accent-indigo-600" value="input nama siswa dan kelas di awal permainan" checked>
+                                <span class="text-sm text-slate-700 font-medium">Input Nama &amp; Kelas (Guru)</span>
+                            </label>
+                            <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer hover:border-indigo-300">
+                                <input type="checkbox" class="fitur-cb w-4 h-4 accent-indigo-600" value="rekap laporan nilai akhir untuk guru yang bisa disalin" checked>
+                                <span class="text-sm text-slate-700 font-medium">Rekap Nilai Guru</span>
+                            </label>
+                            <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-indigo-50 border border-indigo-200 cursor-pointer hover:border-indigo-400">
+                                <input type="checkbox" class="fitur-cb w-4 h-4 accent-indigo-600" value="animasi 3D interaktif menggunakan Three.js" checked>
+                                <span class="text-sm text-indigo-800 font-semibold">✨ Animasi 3D (Three.js)</span>
+                            </label>
+                            <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-purple-50 border border-purple-200 cursor-pointer hover:border-purple-400">
+                                <input type="checkbox" class="fitur-cb w-4 h-4 accent-purple-600" value="efek animasi 4D (perubahan bentuk, waktu, dan kamera dinamis)" checked>
+                                <span class="text-sm text-purple-800 font-semibold">🌌 Animasi 4D &amp; Interaktif</span>
+                            </label>
+                            <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 cursor-pointer hover:border-emerald-400 sm:col-span-2">
+                                <input type="checkbox" class="fitur-cb w-4 h-4 accent-emerald-600" value="fitur 3D Hand Tracking menggunakan MediaPipe Hands via kamera untuk menggerakkan objek 3D dengan gerakan tangan" checked>
+                                <span class="text-sm text-emerald-800 font-semibold">🖐️ 3D Hand Tracking (Kontrol Kamera / MediaPipe)</span>
+                            </label>
+                            <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer hover:border-indigo-300 sm:col-span-2">
+                                <input type="checkbox" class="fitur-cb w-4 h-4 accent-indigo-600" value="efek suara sederhana menggunakan Web Audio API">
+                                <span class="text-sm text-slate-700 font-medium">Efek Suara (Tanpa File Luar)</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Hasil Prompt -->
+                <div class="bg-white border border-indigo-100 rounded-2xl p-6 flex flex-col shadow-md">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-lg font-extrabold text-slate-800">Hasil Prompt Siap Pakai</h3>
+                        <span class="text-xs px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold">Siap Disalin</span>
+                    </div>
+                    <textarea id="outputPrompt" readonly class="flex-1 w-full min-h-[260px] bg-slate-50 border border-slate-200 rounded-xl p-4 text-slate-700 text-sm leading-relaxed focus:outline-none resize-none font-mono"></textarea>
+                    
+                    <button onclick="copyPrompt()" class="mt-4 w-full bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 active:scale-[0.98] text-white font-bold py-3.5 rounded-xl shadow-lg shadow-indigo-500/25 transition flex items-center justify-center gap-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                        Salin Prompt ke Clipboard
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- BAGIAN 3: DEMO GAME EDUKASI MINI -->
+        <section id="section-demo" class="hidden fade-in">
+            <div class="max-w-2xl mx-auto bg-white border border-indigo-100 rounded-3xl overflow-hidden shadow-2xl">
+                <!-- Header Game -->
+                <div class="bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-500 p-5 flex items-center justify-between text-white">
+                    <div>
+                        <h2 class="text-lg font-extrabold">🚀 Tata Surya 3D/4D &amp; Hand Tracking</h2>
+                        <p class="text-xs text-indigo-100">Kombinasi 3 mini-game edukasi interaktif dengan kontrol tangan &amp; sentuhan</p>
+                    </div>
+                    <div class="flex items-center gap-4">
+                        <div class="text-right">
+                            <div class="text-[11px] uppercase tracking-wider text-indigo-100">Skor</div>
+                            <div id="gameScore" class="text-lg font-extrabold text-amber-300">0</div>
+                        </div>
+                        <div id="gameLives" class="text-lg tracking-widest" title="Nyawa">❤️❤️❤️</div>
+                    </div>
+                </div>
+
+                <!-- Kanvas Animasi 3D, 4D & Hand Tracking Interaktif -->
+                <div class="relative w-full h-52 sm:h-60 bg-gradient-to-b from-indigo-950 via-purple-950 to-slate-900 border-b border-indigo-100 overflow-hidden cursor-grab active:cursor-grabbing" id="threeContainer" title="Geser dengan mouse/sentuhan atau aktifkan Hand Tracking">
+                    <div class="absolute top-3 left-3 z-10 flex flex-wrap items-center gap-2 pointer-events-none">
+                        <span class="px-2.5 py-1 rounded-full bg-white/15 border border-white/25 text-[10px] font-bold text-white backdrop-blur-md">
+                            🧊 3D &amp; 4D Interaktif
+                        </span>
+                        <span id="handStatusBadge" class="px-2.5 py-1 rounded-full bg-slate-900/60 border border-white/20 text-[10px] font-medium text-indigo-100 backdrop-blur-md">
+                            Geser / Aktifkan Kamera
+                        </span>
+                    </div>
+
+                    <!-- Tombol Toggle Hand Tracking -->
+                    <button id="toggleHandBtn" onclick="toggleHandTracking()" class="absolute top-3 right-3 z-20 px-3 py-1.5 rounded-full bg-emerald-500 hover:bg-emerald-400 text-white text-xs font-bold shadow-lg flex items-center gap-1.5 transition">
+                        🖐️ <span id="handBtnText">Aktifkan Hand Tracking</span>
+                    </button>
+
+                    <!-- Preview Kamera Kecil untuk Hand Tracking -->
+                    <video id="handVideo" class="hidden absolute bottom-3 right-3 z-10 w-24 h-20 object-cover rounded-xl border-2 border-emerald-400 shadow-lg -scale-x-100 bg-black/50" autoplay playsinline muted></video>
+                </div>
+
+                <!-- Area Bermain -->
+                <div id="gameBody" class="p-6 sm:p-8 min-h-[300px] flex flex-col justify-center">
+                    <!-- Layar Awal -->
+                    <div id="gameStartScreen" class="text-center space-y-6">
+                        <div class="space-y-2">
+                            <h3 class="text-2xl font-extrabold text-slate-800">Siap Menjelajahi Tata Surya?</h3>
+                            <p class="text-slate-500 text-sm max-w-md mx-auto">
+                                Masukkan nama dan kelas Anda untuk memulai 3 babak mini-game edukasi. Skor akhir bisa disalin sebagai laporan nilai untuk Guru.
+                            </p>
+                        </div>
+
+                        <div class="grid sm:grid-cols-2 gap-3 max-w-md mx-auto text-left">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-600 mb-1">Nama Siswa</label>
+                                <input type="text" id="studentName" placeholder="Contoh: Budi" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-600 mb-1">Kelas</label>
+                                <input type="text" id="studentClass" placeholder="Contoh: 5A" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            </div>
+                        </div>
+
+                        <button onclick="startGame()" class="px-8 py-3.5 rounded-2xl bg-gradient-to-r from-indigo-600 to-pink-500 hover:from-indigo-500 hover:to-pink-400 text-white font-bold shadow-lg shadow-indigo-500/25 transition transform hover:-translate-y-0.5">
+                            🚀 Mulai Bermain
+                        </button>
+                    </div>
+
+                    <!-- Layar Bermain (Kombinasi 3 Mini-Game) -->
+                    <div id="gameQuizScreen" class="hidden space-y-5">
+                        <div class="flex justify-between items-center text-xs font-bold text-slate-500 uppercase tracking-wider">
+                            <span id="stageBadge" class="px-3 py-1 bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-full">Babak 1 / 3: Tangkap Planet</span>
+                            <span id="stageProgress" class="text-slate-600">Progres: 0/3</span>
+                        </div>
+                        <div id="stageInstruction" class="p-3.5 rounded-xl bg-gradient-to-r from-indigo-50 to-purple-50 border border-indigo-100 text-sm sm:text-base text-indigo-950 font-bold text-center"></div>
+                        <div id="miniGameArea" class="min-h-[210px] flex flex-col justify-center"></div>
+                        <div id="feedbackBox" class="hidden p-3.5 rounded-xl text-sm font-semibold border text-center"></div>
+                        <button id="nextStageBtn" onclick="nextStage()" class="hidden w-full bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-bold py-3 rounded-xl shadow-md transition">
+                            Lanjut ke Babak Berikutnya →
+                        </button>
+                    </div>
+
+                    <!-- Layar Akhir / Hasil -->
+                    <div id="gameEndScreen" class="hidden text-center space-y-5">
+                        <div id="endEmoji" class="text-5xl">🎉</div>
+                        <div class="space-y-1">
+                            <h3 id="endTitle" class="text-2xl font-extrabold text-slate-800">Semua Babak Selesai!</h3>
+                            <p id="endDesc" class="text-sm text-slate-500">Anda berhasil menyelesaikan kombinasi 3 mini-game Tata Surya.</p>
+                        </div>
+                        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 text-left space-y-2 max-w-sm mx-auto text-sm">
+                            <div class="flex justify-between"><span class="text-slate-500">Nama Siswa:</span><span id="reportName" class="font-bold text-slate-800">-</span></div>
+                            <div class="flex justify-between"><span class="text-slate-500">Kelas:</span><span id="reportClass" class="font-bold text-slate-800">-</span></div>
+                            <div class="flex justify-between"><span class="text-slate-500">Tantangan Selesai:</span><span id="reportCorrect" class="font-bold text-emerald-600">0 / 7</span></div>
+                            <div class="flex justify-between border-t border-slate-200 pt-2"><span class="text-slate-500">Skor Akhir:</span><span id="finalScore" class="font-extrabold text-amber-500 text-base">0</span></div>
+                        </div>
+                        <div class="flex flex-col sm:flex-row gap-3 justify-center">
+                            <button onclick="copyTeacherReport()" class="px-5 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white font-bold text-sm shadow-md transition">
+                                📋 Salin Laporan Guru
+                            </button>
+                            <button onclick="startGame()" class="px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm shadow-md transition">
+                                🔄 Main Lagi
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        // --- NAVIGASI TAB ---
+        function switchTab(tabName) {
+            ['tutorial', 'generator', 'demo'].forEach(t => {
+                const section = document.getElementById(`section-${t}`);
+                const btn = document.getElementById(`tab-${t}`);
+                if (section) section.classList.toggle('hidden', t !== tabName);
+                if (btn) {
+                    if (t === tabName) {
+                        btn.classList.add('bg-gradient-to-r', 'from-indigo-600', 'to-purple-600', 'text-white', 'shadow-md');
+                        btn.classList.remove('text-slate-600', 'hover:text-indigo-700');
+                    } else {
+                        btn.classList.remove('bg-gradient-to-r', 'from-indigo-600', 'to-purple-600', 'text-white', 'shadow-md');
+                        btn.classList.add('text-slate-600', 'hover:text-indigo-700');
+                    }
+                }
+            });
+            if (tabName === 'demo') {
+                setTimeout(resizeThreeScene, 50);
+            }
+        }
+
+        // --- TUTORIAL LANGKAH DEMI LANGKAH ---
+        const tutorialSteps = [
+            { title: "1. Aktifkan Fitur Canvas", desc: "Buka Gemini di browser, klik tombol/ikon Canvas pada kolom chat sebelum mengirim prompt." },
+            { title: "2. Rancang Konsep & Tulis Prompt", desc: "Tentukan topik pelajaran, jenis game, tema visual cerah, serta fitur tambahan seperti 3D, 4D & Hand Tracking." },
+            { title: "3. Uji Coba di Live Preview", desc: "Klik tombol Preview di panel kanan untuk langsung memainkan dan menguji akurasi materi." },
+            { title: "4. Revisi & Tambah Fitur", desc: "Gunakan chat di sebelah kiri untuk meminta perubahan seperti timer, efek suara, atau kombinasi mini-game." },
+            { title: "5. Simpan & Bagikan ke Siswa", desc: "Salin kode ke file berakhiran .html dan bagikan kepada siswa agar bisa dimainkan langsung di browser." }
+        ];
+        let completedSteps = new Set();
+
+        function renderSteps() {
+            const container = document.getElementById('stepsContainer');
+            if (!container) return;
+            container.innerHTML = tutorialSteps.map((step, i) => {
+                const done = completedSteps.has(i);
+                return `
+                    <div onclick="toggleStep(${i})" class="cursor-pointer bg-white border ${done ? 'border-emerald-300 bg-emerald-50/70' : 'border-indigo-100 hover:border-indigo-300 shadow-sm'} rounded-2xl p-5 flex items-start gap-4 transition">
+                        <div class="w-8 h-8 rounded-full flex items-center justify-center shrink-0 font-bold text-sm ${done ? 'bg-emerald-500 text-white' : 'bg-indigo-100 text-indigo-700'}">
+                            ${done ? '✓' : i + 1}
+                        </div>
+                        <div class="space-y-1">
+                            <h3 class="font-bold ${done ? 'text-emerald-700 line-through' : 'text-slate-800'}">${step.title}</h3>
+                            <p class="text-sm text-slate-600">${step.desc}</p>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            const pct = (completedSteps.size / tutorialSteps.length) * 100;
+            const pb = document.getElementById('progressBar');
+            const pt = document.getElementById('progressText');
+            if (pb) pb.style.width = `${pct}%`;
+            if (pt) pt.textContent = `${completedSteps.size} / ${tutorialSteps.length} Selesai`;
+        }
+
+        function toggleStep(idx) {
+            if (completedSteps.has(idx)) completedSteps.delete(idx);
+            else completedSteps.add(idx);
+            renderSteps();
+        }
+
+        // --- KOMBINASI 3 MINI-GAME EDUKASI (TATA SURYA) ---
+        let currentStage = 1;
+        let score = 0;
+        let lives = 3;
+        let correctCount = 0;
+
+        // Data Babak 1: Tangkap Planet (Refleks & Pengenalan)
+        const catchTargets = [
+            { name: "Mars", clue: "Tangkap: Planet Merah!", emoji: "🔴" },
+            { name: "Saturnus", clue: "Tangkap: Planet Bercincin!", emoji: "🪐" },
+            { name: "Bumi", clue: "Tangkap: Planet Tempat Kita Tinggal!", emoji: "🌍" }
+        ];
+        let catchIdx = 0;
+
+        // Data Babak 2: Cocokkan Pasangan (Memory Card)
+        const memoryPairs = [
+            { id: "m1", text: "Merkurius", pair: "Terdekat dgn Matahari" },
+            { id: "m2", text: "Jupiter", pair: "Planet Terbesar" },
+            { id: "m3", text: "Matahari", pair: "Pusat Tata Surya" }
+        ];
+        let flippedCards = [];
+        let matchedPairs = 0;
+        let lockBoard = false;
+
+        // Data Babak 3: Urutkan Planet
+        const correctOrder = ["Merkurius", "Venus", "Bumi", "Mars"];
+        let selectedOrder = [];
+
+        function startGame() {
+            currentStage = 1;
+            score = 0;
+            lives = 3;
+            correctCount = 0;
+            updateGameHUD();
+            document.getElementById('gameStartScreen').classList.add('hidden');
+            document.getElementById('gameEndScreen').classList.add('hidden');
+            document.getElementById('gameQuizScreen').classList.remove('hidden');
+            loadStage(1);
+        }
+
+        function updateGameHUD() {
+            document.getElementById('gameScore').textContent = score;
+            document.getElementById('gameLives').textContent = '❤️'.repeat(lives) + '🖤'.repeat(Math.max(0, 3 - lives));
+        }
+
+        function loadStage(stage) {
+            currentStage = stage;
+            document.getElementById('feedbackBox').classList.add('hidden');
+            document.getElementById('nextStageBtn').classList.add('hidden');
+
+            if (stage === 1) {
+                catchIdx = 0;
+                document.getElementById('stageBadge').textContent = "Babak 1 / 3: Tangkap Planet";
+                renderCatchGame();
+            } else if (stage === 2) {
+                matchedPairs = 0;
+                flippedCards = [];
+                lockBoard = false;
+                document.getElementById('stageBadge').textContent = "Babak 2 / 3: Cocokkan Kartu";
+                renderMemoryGame();
+            } else if (stage === 3) {
+                selectedOrder = [];
+                document.getElementById('stageBadge').textContent = "Babak 3 / 3: Urutkan Planet";
+                renderOrderGame();
+            }
+        }
+
+        // --- BABAK 1: TANGKAP PLANET ---
+        function renderCatchGame() {
+            const target = catchTargets[catchIdx];
+            document.getElementById('stageProgress').textContent = `Target: ${catchIdx + 1}/${catchTargets.length}`;
+            document.getElementById('stageInstruction').innerHTML = `🎯 ${target.clue}`;
+
+            const choices = [
+                { name: "Mars", emoji: "🔴" },
+                { name: "Saturnus", emoji: "🪐" },
+                { name: "Bumi", emoji: "🌍" },
+                { name: "Jupiter", emoji: "🟠" },
+                { name: "Uranus", emoji: "🔵" },
+                { name: "Venus", emoji: "🟡" }
+            ].sort(() => Math.random() - 0.5);
+
+            document.getElementById('miniGameArea').innerHTML = `
+                <div class="grid grid-cols-3 gap-3">
+                    ${choices.map(c => `
+                        <button onclick="hitPlanet('${c.name}')" class="p-4 rounded-2xl bg-slate-50 border border-slate-200 hover:border-indigo-400 hover:bg-indigo-50 hover:scale-105 active:scale-95 transition flex flex-col items-center gap-1.5 shadow-sm">
+                            <span class="text-3xl sm:text-4xl">${c.emoji}</span>
+                            <span class="text-xs font-bold text-slate-700">${c.name}</span>
+                        </button>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        function hitPlanet(name) {
+            const target = catchTargets[catchIdx];
+            const fb = document.getElementById('feedbackBox');
+            if (name === target.name) {
+                score += 15;
+                correctCount++;
+                fb.className = "p-3.5 rounded-xl text-sm font-semibold border text-center bg-emerald-50 border-emerald-200 text-emerald-700";
+                fb.textContent = `✅ Tepat sekali! Kamu menangkap ${name}!`;
+                fb.classList.remove('hidden');
+                catchIdx++;
+                updateGameHUD();
+                if (catchIdx < catchTargets.length) {
+                    setTimeout(renderCatchGame, 650);
+                } else {
+                    const btn = document.getElementById('nextStageBtn');
+                    btn.textContent = "Lanjut ke Babak 2: Cocokkan Kartu →";
+                    btn.classList.remove('hidden');
+                }
+            } else {
+                lives--;
+                updateGameHUD();
+                fb.className = "p-3.5 rounded-xl text-sm font-semibold border text-center bg-rose-50 border-rose-200 text-rose-700";
+                fb.textContent = `❌ Itu ${name}. Coba cari yang sesuai misi!`;
+                fb.classList.remove('hidden');
+                if (lives <= 0) setTimeout(endGame, 600);
+            }
+        }
+
+        // --- BABAK 2: COCOKKAN KARTU (MEMORY) ---
+        function renderMemoryGame() {
+            document.getElementById('stageProgress').textContent = `Cocok: ${matchedPairs}/${memoryPairs.length}`;
+            document.getElementById('stageInstruction').textContent = "🃏 Klik 2 kartu untuk mencocokkan nama planet & ciri-cirinya!";
+
+            const deck = [];
+            memoryPairs.forEach(p => {
+                deck.push({ pairId: p.id, label: p.text });
+                deck.push({ pairId: p.id, label: p.pair });
+            });
+            deck.sort(() => Math.random() - 0.5);
+
+            document.getElementById('miniGameArea').innerHTML = `
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                    ${deck.map((card, i) => `
+                        <button onclick="flipCard(this, '${card.pairId}', '${card.label.replace(/'/g, "\\'")}')" 
+                                class="mem-card h-20 p-2 rounded-2xl bg-indigo-50 border-2 border-indigo-200 text-xs sm:text-sm font-bold text-indigo-900 flex items-center justify-center text-center hover:border-indigo-400 transition shadow-sm">
+                            ❓
+                        </button>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        function flipCard(el, pairId, label) {
+            if (lockBoard || el.dataset.matched === "true" || el.dataset.flipped === "true") return;
+            el.dataset.flipped = "true";
+            el.textContent = label;
+            el.classList.add('bg-white', 'border-purple-400');
+            flippedCards.push({ el, pairId });
+
+            if (flippedCards.length === 2) {
+                lockBoard = true;
+                const [c1, c2] = flippedCards;
+                if (c1.pairId === c2.pairId) {
+                    c1.el.dataset.matched = "true";
+                    c2.el.dataset.matched = "true";
+                    c1.el.classList.add('border-emerald-500', 'bg-emerald-50', 'text-emerald-700');
+                    c2.el.classList.add('border-emerald-500', 'bg-emerald-50', 'text-emerald-700');
+                    matchedPairs++;
+                    score += 15;
+                    correctCount++;
+                    updateGameHUD();
+                    document.getElementById('stageProgress').textContent = `Cocok: ${matchedPairs}/${memoryPairs.length}`;
+                    flippedCards = [];
+                    lockBoard = false;
+
+                    if (matchedPairs === memoryPairs.length) {
+                        const fb = document.getElementById('feedbackBox');
+                        fb.className = "p-3.5 rounded-xl text-sm font-semibold border text-center bg-emerald-50 border-emerald-200 text-emerald-700";
+                        fb.textContent = "🎉 Semua pasangan kartu berhasil dicocokkan!";
+                        fb.classList.remove('hidden');
+                        const btn = document.getElementById('nextStageBtn');
+                        btn.textContent = "Lanjut ke Babak 3: Urutkan Planet →";
+                        btn.classList.remove('hidden');
+                    }
+                } else {
+                    setTimeout(() => {
+                        [c1, c2].forEach(c => {
+                            c.el.dataset.flipped = "false";
+                            c.el.textContent = "❓";
+                            c.el.classList.remove('bg-white', 'border-purple-400');
+                        });
+                        flippedCards = [];
+                        lockBoard = false;
+                    }, 700);
+                }
+            }
+        }
+
+        // --- BABAK 3: URUTKAN PLANET ---
+        function renderOrderGame() {
+            document.getElementById('stageProgress').textContent = `Dipilih: ${selectedOrder.length}/${correctOrder.length}`;
+            document.getElementById('stageInstruction').textContent = "🔢 Klik planet berurutan dari yang TERDEKAT hingga TERJAUH dari Matahari!";
+
+            const shuffled = [...correctOrder].sort(() => Math.random() - 0.5);
+            document.getElementById('miniGameArea').innerHTML = `
+                <div class="space-y-4">
+                    <div id="orderSlots" class="flex flex-wrap gap-2 justify-center min-h-[44px] p-2.5 rounded-xl bg-slate-50 border border-dashed border-slate-300">
+                        <span class="text-xs text-slate-400 self-center">Urutan pilihanmu akan muncul di sini...</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3" id="orderButtons">
+                        ${shuffled.map(name => `
+                            <button onclick="pickOrder(this, '${name}')" class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 hover:border-emerald-400 hover:bg-emerald-50 text-slate-800 font-bold transition shadow-sm">
+                                ${name}
+                            </button>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        function pickOrder(btn, name) {
+            btn.disabled = true;
+            btn.classList.add('opacity-40', 'cursor-not-allowed');
+            selectedOrder.push(name);
+            document.getElementById('stageProgress').textContent = `Dipilih: ${selectedOrder.length}/${correctOrder.length}`;
+            document.getElementById('orderSlots').innerHTML = selectedOrder.map((p, i) => `
+                <span class="px-3 py-1 rounded-lg bg-emerald-100 border border-emerald-300 text-emerald-800 text-xs font-bold">${i + 1}. ${p}</span>
+            `).join('');
+
+            if (selectedOrder.length === correctOrder.length) {
+                const isCorrect = selectedOrder.every((p, i) => p === correctOrder[i]);
+                const fb = document.getElementById('feedbackBox');
+                if (isCorrect) {
+                    score += 30;
+                    correctCount++;
+                    updateGameHUD();
+                    fb.className = "p-3.5 rounded-xl text-sm font-semibold border text-center bg-emerald-50 border-emerald-200 text-emerald-700";
+                    fb.textContent = "🏆 Urutan sempurna! Merkurius → Venus → Bumi → Mars.";
+                } else {
+                    lives--;
+                    updateGameHUD();
+                    fb.className = "p-3.5 rounded-xl text-sm font-semibold border text-center bg-rose-50 border-rose-200 text-rose-700";
+                    fb.textContent = "❌ Urutan kurang tepat. Yang benar: Merkurius → Venus → Bumi → Mars.";
+                }
+                fb.classList.remove('hidden');
+                const nextBtn = document.getElementById('nextStageBtn');
+                nextBtn.textContent = "Lihat Hasil Akhir";
+                nextBtn.classList.remove('hidden');
+            }
+        }
+
+        function nextStage() {
+            if (currentStage < 3 && lives > 0) {
+                loadStage(currentStage + 1);
+            } else {
+                endGame();
+            }
+        }
+
+        function endGame() {
+            const name = document.getElementById('studentName').value.trim() || "Siswa";
+            const cls = document.getElementById('studentClass').value.trim() || "-";
+
+            document.getElementById('gameQuizScreen').classList.add('hidden');
+            document.getElementById('gameEndScreen').classList.remove('hidden');
+            document.getElementById('finalScore').textContent = score;
+            document.getElementById('reportName').textContent = name;
+            document.getElementById('reportClass').textContent = cls;
+            document.getElementById('reportCorrect').textContent = `${correctCount} / 7 Tantangan`;
+
+            if (lives <= 0) {
+                document.getElementById('endEmoji').textContent = "💫";
+                document.getElementById('endTitle').textContent = "Nyawa Habis!";
+                document.getElementById('endDesc').textContent = "Jangan menyerah, coba lagi untuk menaklukkan ketiga mini-game!";
+            } else {
+                document.getElementById('endEmoji').textContent = score >= 100 ? "🏆" : "🎉";
+                document.getElementById('endTitle').textContent = score >= 100 ? "Luar Biasa Sempurna!" : "Semua Babak Selesai!";
+                document.getElementById('endDesc').textContent = "Anda berhasil menyelesaikan kombinasi 3 mini-game Tata Surya.";
+            }
+        }
+
+        // --- NOTIFIKASI TOAST ---
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toastMessage');
+            if (!toast || !toastMsg) return;
+            toastMsg.textContent = message;
+            toast.classList.remove('hidden');
+            toast.classList.add('flex');
+            setTimeout(() => {
+                toast.classList.add('hidden');
+                toast.classList.remove('flex');
+            }, 2500);
+        }
+
+        // --- GENERATOR PROMPT ---
+        function generatePrompt() {
+            const topikEl = document.getElementById('inpTopik');
+            const jenjangEl = document.getElementById('inpJenjang');
+            const mekanismeEl = document.getElementById('inpMekanisme');
+            const temaEl = document.getElementById('inpTema');
+            const jumlahEl = document.getElementById('inpJumlah');
+
+            const topik = topikEl ? (topikEl.value.trim() || "Tata Surya") : "Tata Surya";
+            const jenjang = jenjangEl ? jenjangEl.value : "siswa SD";
+            const mekanisme = mekanismeEl ? mekanismeEl.value : "kuis pilihan ganda interaktif";
+            const tema = temaEl ? temaEl.value : "luar angkasa gelap dengan bintang berwarna-warni";
+            const jumlah = jumlahEl ? (jumlahEl.value || 10) : 10;
+
+            const fiturList = Array.from(document.querySelectorAll('.fitur-cb:checked')).map(cb => cb.value);
+            const fiturText = fiturList.length > 0 ? fiturList.join(', ') : 'tampilan yang rapi dan responsif';
+
+            const promptText = `Buatkan saya game edukasi ${mekanisme} dalam SATU file HTML lengkap (CSS menggunakan Tailwind CDN dan JS digabung) untuk ${jenjang} tentang "${topik}".
+
+Gunakan tema visual ${tema}.
+Sertakan ${jumlah} soal yang akurat dan sesuai untuk ${jenjang}.
+
+Fitur wajib yang harus ada:
+- ${fiturList.length > 0 ? fiturList.join('\n- ') : 'Sistem skor dan tombol Main Lagi'}
+- Tampilan responsif (nyaman dimainkan di HP maupun komputer)
+- Jangan gunakan alert(), gunakan modal/notifikasi di dalam halaman
+- Tombol "Main Lagi" di akhir permainan.`;
+
+            const outputEl = document.getElementById('outputPrompt');
+            if (outputEl) outputEl.value = promptText;
+        }
+
+        function copyPrompt() {
+            const outputEl = document.getElementById('outputPrompt');
+            if (!outputEl) return;
+            outputEl.select();
+            outputEl.setSelectionRange(0, 99999);
+            try {
+                document.execCommand('copy');
+                showToast('Prompt berhasil disalin ke clipboard!');
+            } catch (err) {
+                showToast('Gagal menyalin prompt.');
+            }
+        }
+
+        // --- ANIMASI 3D & 4D INTERAKTIF (THREE.JS) ---
+        let scene, camera, renderer, planetMesh, ringMesh, starsMesh, hyperCube;
+        let isDragging = false, prevMouse = { x: 0, y: 0 };
+        let targetRotX = 0.25, targetRotY = 0;
+
+        function initThreeScene() {
+            const container = document.getElementById('threeContainer');
+            if (!container || typeof THREE === 'undefined') return;
+
+            scene = new THREE.Scene();
+            camera = new THREE.PerspectiveCamera(45, (container.clientWidth || 600) / (container.clientHeight || 200), 0.1, 1000);
+            camera.position.z = 7.5;
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(container.clientWidth || 600, container.clientHeight || 200);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            container.appendChild(renderer.domElement);
+
+            // Pencahayaan
+            const ambient = new THREE.AmbientLight(0xffffff, 0.55);
+            scene.add(ambient);
+            const pointLight = new THREE.PointLight(0x818cf8, 2.2, 50);
+            pointLight.position.set(5, 5, 5);
+            scene.add(pointLight);
+            const pinkLight = new THREE.PointLight(0xc084fc, 1.5, 40);
+            pinkLight.position.set(-6, -3, 3);
+            scene.add(pinkLight);
+
+            // Planet 3D Utama (Saturnus-style)
+            const planetGeo = new THREE.SphereGeometry(1.5, 32, 32);
+            const planetMat = new THREE.MeshStandardMaterial({
+                color: 0x6366f1,
+                roughness: 0.35,
+                metalness: 0.25,
+                wireframe: false
+            });
+            planetMesh = new THREE.Mesh(planetGeo, planetMat);
+            scene.add(planetMesh);
+
+            // Cincin Planet 3D
+            const ringGeo = new THREE.TorusGeometry(2.35, 0.18, 12, 64);
+            const ringMat = new THREE.MeshStandardMaterial({
+                color: 0xa855f7,
+                roughness: 0.4,
+                metalness: 0.5,
+                transparent: true,
+                opacity: 0.85
+            });
+            ringMesh = new THREE.Mesh(ringGeo, ringMat);
+            ringMesh.rotation.x = Math.PI / 2.4;
+            planetMesh.add(ringMesh);
+
+            // Elemen "4D" (Tesseract / Hypercube wireframe berdenyut di sekeliling planet)
+            const hyperGeo = new THREE.IcosahedronGeometry(3.2, 1);
+            const hyperMat = new THREE.MeshBasicMaterial({
+                color: 0x38bdf8,
+                wireframe: true,
+                transparent: true,
+                opacity: 0.22
+            });
+            hyperCube = new THREE.Mesh(hyperGeo, hyperMat);
+            scene.add(hyperCube);
+
+            // Partikel Bintang
+            const starGeo = new THREE.BufferGeometry();
+            const starCount = 350;
+            const starPos = new Float32Array(starCount * 3);
+            for (let i = 0; i < starCount * 3; i++) {
+                starPos[i] = (Math.random() - 0.5) * 28;
+            }
+            starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+            const starMat = new THREE.PointsMaterial({ color: 0xe2e8f0, size: 0.08 });
+            starsMesh = new THREE.Points(starGeo, starMat);
+            scene.add(starsMesh);
+
+            // Interaksi Mouse & Sentuhan (Rotate Camera)
+            const onDown = (x, y) => { isDragging = true; prevMouse = { x, y }; };
+            const onMove = (x, y) => {
+                if (!isDragging) return;
+                targetRotY += (x - prevMouse.x) * 0.008;
+                targetRotX += (y - prevMouse.y) * 0.008;
+                prevMouse = { x, y };
+            };
+            const onUp = () => { isDragging = false; };
+
+            container.addEventListener('mousedown', e => onDown(e.clientX, e.clientY));
+            window.addEventListener('mousemove', e => onMove(e.clientX, e.clientY));
+            window.addEventListener('mouseup', onUp);
+
+            container.addEventListener('touchstart', e => {
+                if (e.touches.length > 0) onDown(e.touches[0].clientX, e.touches[0].clientY);
+            }, { passive: true });
+            container.addEventListener('touchmove', e => {
+                if (e.touches.length > 0) onMove(e.touches[0].clientX, e.touches[0].clientY);
+            }, { passive: true });
+            window.addEventListener('touchend', onUp);
+
+            window.addEventListener('resize', resizeThreeScene);
+            animateThree();
+        }
+
+        function resizeThreeScene() {
+            const container = document.getElementById('threeContainer');
+            if (!container || !renderer || !camera) return;
+            const w = container.clientWidth;
+            const h = container.clientHeight;
+            if (w === 0 || h === 0) return;
+            camera.aspect = w / h;
+            camera.updateProjectionMatrix();
+            renderer.setSize(w, h);
+        }
+
+        function animateThree() {
+            requestAnimationFrame(animateThree);
+            const t = performance.now() * 0.001;
+
+            if (planetMesh) {
+                if (!isDragging && !isHandTrackingActive) targetRotY += 0.003;
+                planetMesh.rotation.y += (targetRotY - planetMesh.rotation.y) * 0.08;
+                planetMesh.rotation.x += (targetRotX - planetMesh.rotation.x) * 0.08;
+                // Efek 4D: skala berdenyut halus seiring waktu
+                const pulse = 1 + Math.sin(t * 2) * 0.04;
+                planetMesh.scale.set(pulse, pulse, pulse);
+            }
+            if (hyperCube) {
+                hyperCube.rotation.x = t * 0.2;
+                hyperCube.rotation.y = t * 0.3;
+                const hScale = 1 + Math.cos(t * 1.5) * 0.08;
+                hyperCube.scale.set(hScale, hScale, hScale);
+            }
+            if (starsMesh) {
+                starsMesh.rotation.y = t * 0.02;
+            }
+            if (renderer && scene && camera) {
+                renderer.render(scene, camera);
+            }
+        }
+
+        // --- 3D HAND TRACKING (MEDIAPIPE HANDS) ---
+        let isHandTrackingActive = false;
+        let handCamera = null;
+        let handsDetector = null;
+
+        async function toggleHandTracking() {
+            const videoEl = document.getElementById('handVideo');
+            const btnText = document.getElementById('handBtnText');
+            const btn = document.getElementById('toggleHandBtn');
+            const badge = document.getElementById('handStatusBadge');
+
+            if (isHandTrackingActive) {
+                // Matikan Hand Tracking
+                isHandTrackingActive = false;
+                if (handCamera) {
+                    handCamera.stop();
+                    handCamera = null;
+                }
+                if (videoEl && videoEl.srcObject) {
+                    videoEl.srcObject.getTracks().forEach(t => t.stop());
+                    videoEl.srcObject = null;
+                }
+                if (videoEl) videoEl.classList.add('hidden');
+                if (btnText) btnText.textContent = "Aktifkan Hand Tracking";
+                if (btn) {
+                    btn.classList.remove('bg-rose-500', 'hover:bg-rose-400');
+                    btn.classList.add('bg-emerald-500', 'hover:bg-emerald-400');
+                }
+                if (badge) badge.textContent = "Geser / Aktifkan Kamera";
+                showToast("Hand Tracking dimatikan.");
+                return;
+            }
+
+            if (typeof Hands === 'undefined' || typeof Camera === 'undefined') {
+                showToast("Library MediaPipe Hands belum termuat.");
+                return;
+            }
+
+            try {
+                badge.textContent = "Memuat Kamera...";
+                if (!handsDetector) {
+                    handsDetector = new Hands({
+                        locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+                    });
+                    handsDetector.setOptions({
+                        maxNumHands: 1,
+                        modelComplexity: 1,
+                        minDetectionConfidence: 0.6,
+                        minTrackingConfidence: 0.5
+                    });
+                    handsDetector.onResults((results) => {
+                        if (!isHandTrackingActive) return;
+                        if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+                            // Gunakan posisi ujung jari telunjuk (landmark 8) untuk memutar planet 3D
+                            const indexTip = results.multiHandLandmarks[0][8];
+                            targetRotY = (0.5 - indexTip.x) * Math.PI * 2.5;
+                            targetRotX = (indexTip.y - 0.5) * Math.PI * 1.5;
+                            badge.textContent = "🖐️ Tangan Terdeteksi!";
+                        } else {
+                            badge.textContent = "Arahkan tangan ke kamera...";
+                        }
+                    });
+                }
+
+                videoEl.classList.remove('hidden');
+                handCamera = new Camera(videoEl, {
+                    onFrame: async () => {
+                        if (isHandTrackingActive && handsDetector) {
+                            await handsDetector.send({ image: videoEl });
+                        }
+                    },
+                    width: 320,
+                    height: 240
+                });
+
+                isHandTrackingActive = true;
+                await handCamera.start();
+                btnText.textContent = "Matikan Kamera";
+                btn.classList.remove('bg-emerald-500', 'hover:bg-emerald-400');
+                btn.classList.add('bg-rose-500', 'hover:bg-rose-400');
+                showToast("3D Hand Tracking aktif! Gerakkan tangan Anda.");
+            } catch (err) {
+                isHandTrackingActive = false;
+                if (videoEl) videoEl.classList.add('hidden');
+                badge.textContent = "Izin kamera ditolak / tidak tersedia";
+                showToast("Tidak dapat mengakses kamera.");
+            }
+        }
+
+        function copyTeacherReport() {
+            const name = document.getElementById('reportName').textContent;
+            const cls = document.getElementById('reportClass').textContent;
+            const correct = document.getElementById('reportCorrect').textContent;
+            const text = `Laporan Nilai Kuis Tata Surya\nNama: ${name}\nKelas: ${cls}\nJawaban Benar: ${correct}\nSkor Akhir: ${score}`;
+
+            const temp = document.createElement('textarea');
+            temp.value = text;
+            document.body.appendChild(temp);
+            temp.select();
+            try {
+                document.execCommand('copy');
+                showToast('Laporan nilai berhasil disalin untuk Guru!');
+            } catch (err) {
+                showToast('Gagal menyalin laporan.');
+            }
+            document.body.removeChild(temp);
+        }
+
+        // --- INISIALISASI ---
+        window.onload = function () {
+            renderSteps();
+            generatePrompt();
+            initThreeScene();
+
+            // Event listener real-time untuk generator prompt
+            ['inpTopik', 'inpJenjang', 'inpMekanisme', 'inpTema', 'inpJumlah'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.addEventListener('input', generatePrompt);
+            });
+            document.querySelectorAll('.fitur-cb').forEach(cb => {
+                cb.addEventListener('change', generatePrompt);
+            });
+        };
+    </script>
+</body>
+</html>
